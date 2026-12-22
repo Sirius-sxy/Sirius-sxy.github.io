@@ -33,7 +33,14 @@ jobs:
       - name: Audit CV dependencies
         run: |
           python -m pip install pip-audit==2.10.1
-          python -m pip_audit -r scripts/requirements-cv.txt --progress-spinner off
+          # Temporary exception approved 2026-12-22: Pillow ImageMath CVE;
+          # no affected call path identified in this static-site CV build.
+          # Remove when a fixed Pillow release is available; expires 2027-01-15 UTC.
+          audit_exceptions=()
+          if [[ "$(date -u +%F)" < "2027-01-15" ]]; then
+            audit_exceptions+=(--ignore-vuln CVE-2026-137940)
+          fi
+          python -m pip_audit -r scripts/requirements-cv.txt --progress-spinner off "${audit_exceptions[@]}"
       - name: Test CV generation
         run: python -m unittest discover -s tests -v
       - name: Generate downloadable CVs
